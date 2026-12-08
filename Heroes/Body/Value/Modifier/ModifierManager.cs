@@ -10,7 +10,7 @@ public interface IBaseValue<T> : IValue<T> {
 public class ModifierManager<T> : IModifiable<T>
 {
     /// <summary>
-    /// Fired when the a modifier is changed, added or removed.
+    /// Fired when a modifier is changed, added or removed.
     /// </summary>
     public event ValueChangedHandler<T>? OnModificationsChanged;
 

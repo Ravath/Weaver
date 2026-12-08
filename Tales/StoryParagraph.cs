@@ -13,7 +13,7 @@ public class StoryParagraph
     /// <summary>
     /// Identifier of the Paragraph.
     /// </summary>
-    public string Label { get; set; }
+    public string Id { get; set; }
 
     /// <summary>
     /// This paragraphs text.
@@ -37,7 +37,7 @@ public class StoryParagraph
     public List<IStoryEffect> Effects { get; } = new List<IStoryEffect>();
 
     /// <summary>
-    /// The list of effects applys when a choice has been made and a next paragraph will be enacted.
+    /// The list of effects to apply when a choice has been made and a next paragraph will be enacted.
     /// </summary>
     public List<IStoryEffect> PostEffects { get; } = new List<IStoryEffect>();
 }

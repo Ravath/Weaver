@@ -29,7 +29,7 @@ public class StoryChoice : IStoryChoice
     /// <summary>
     /// The identifier of a StoryParagraph.
     /// </summary>
-    public string Label { get; set; }
+    public string ParagraphId { get; set; }
     /// <summary>
     /// The reference to the next story paragraph resulting from this choice.
     /// </summary>
