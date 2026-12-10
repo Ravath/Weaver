@@ -2,6 +2,7 @@ import sqlite3
 from pathlib import Path
 
 from import_MK import import_data_from_odsfile as import_MK_data
+from import_Tarot import import_data_from_odsfile as import_TR_data
 
 # Parameters
 masterDB_path = "./MasterDB/"
@@ -144,6 +145,10 @@ if __name__ == "__main__":
         # Import Meikyuu Kingdom
         mk_input_file = Path("./DB_bronze/MK2e_CoreBook.ods")
         import_MK_data(mk_input_file, db_name)
+        # Import Tarot
+        tr_input_file = Path("./DB_bronze/Tarot.ods")
+        import_TR_data(tr_input_file, db_name)
+        
     
     print("Languages________________________")
     print_language_table()
