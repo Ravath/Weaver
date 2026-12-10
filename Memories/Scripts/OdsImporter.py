@@ -6,6 +6,7 @@ from odf.namespaces import TABLENS
 from odf.table import Table, TableCell, TableRow
 from odf.text import P
 from odf.teletype import extractText
+from odf.element import Node
 
 from DataResource import DataResource, DataText
 
@@ -14,6 +15,9 @@ class OdsImporter:
     def __init__(self, input_file: Path):
         self.input_file = input_file
         self.document = load(str(input_file))
+        self.resources = []
+    
+    def reset(self):
         self.resources = []
         
     def load_sheet(self, sheetname: str) -> Table:
@@ -58,10 +62,50 @@ class OdsImporter:
                 cell_index = self.headers[column_name]
                 for start, end, cell in self._iter_row_cells(row):
                     if start <= cell_index < end:
-                        data[attribute_name] = extractText(cell).strip()
+                        data[attribute_name] = self.CustomExtractText(cell).strip()
                         break
         return data
     
+    def CustomExtractText(self, odfElement):
+        """ Extract text content from an Element, with whitespace represented
+            properly. Returns the text, with tabs, spaces, and newlines
+            correctly evaluated. This method recursively descends through the
+            children of the given element, accumulating text and "unwrapping"
+            <text:s>, <text:tab>, and <text:line-break> elements along the way.
+            
+            PS : The original implementation was the odf lib, but it sucked because
+            it didn't manage the 'p' tag for some reason...
+        """
+        result = [];
+        
+        
+        if len(odfElement.childNodes) != 0:
+            for child in odfElement.childNodes:
+                if child.nodeType == Node.TEXT_NODE:
+                    result.append(child.data)
+                elif child.nodeType == Node.ELEMENT_NODE:
+                    subElement = child
+                    tagName = subElement.qname;
+                    if tagName == (u"urn:oasis:names:tc:opendocument:xmlns:text:1.0", u"line-break"):
+                        result.append("\n")
+                    elif tagName == (u"urn:oasis:names:tc:opendocument:xmlns:text:1.0", u"tab"):
+                        result.append("\t")
+                    elif tagName == (u"urn:oasis:names:tc:opendocument:xmlns:text:1.0", u"s"):
+                        c = subElement.getAttribute('c')
+                        if c:
+                            spaceCount =  int(c)
+                        else:
+                            spaceCount = 1
+
+                        result.append(" " * spaceCount)
+                    else:
+                        if tagName == (u"urn:oasis:names:tc:opendocument:xmlns:text:1.0", u"p"):
+                            result.append("\n" + extractText(subElement))
+                        else:
+                            print(tagName)
+                            result.append(extractText(subElement))
+        return ''.join(result)
+
     def import_data_from_sheet(self, sheetname: str, data_correspondence: dict, text_correspondence: dict[dict]) -> list[DataResource]:
         """Import data from a single sheet and convert to DataResource."""
         self.load_sheet(sheetname)
@@ -87,6 +131,7 @@ class OdsImporter:
             resource_data = DataResource(resource_id, book_id, tag, category, subcategory, data)
             self.resources.append(resource_data)
             
+            f = open("log.txt", "a", encoding="utf-8")
             for language, text_columns in text_correspondence.items():
                 text_data = self.extract_data_from_row(row, text_columns)
                 
@@ -95,11 +140,14 @@ class OdsImporter:
                 language_id = language
                 name = text_data.get("name", "")
                 description = text_data.get("description", "")
+                f.write(description)
+                f.write("\n")
             
                 text_resource = DataText(resource_id, language_id, name, description)
                 
                 # Associate the DataText with the DataResource
                 resource_data.text.append(text_resource)
+            f.close()
 
 def group_categories(resources: list[DataResource]) -> dict:
     """Group categories and subcategories."""
