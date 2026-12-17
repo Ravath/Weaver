@@ -13,6 +13,19 @@ namespace Weaver.Tales;
 /// </summary>
 public class Story
 {
+    public static TextWriter Out;
+
+
+    public static void LogError(string message, params object[] args)
+    {
+        Out?.WriteLine(string.Format(message, args));
+    }
+
+    public static void LogInfo(string message, params object[] args)
+    {
+        Out?.WriteLine(string.Format(message, args));
+    }
+
     private readonly List<StoryParagraph> _paragraphs = new();
     private readonly Dictionary<string, StoryParagraph> _paragraphsIndex = new();
 

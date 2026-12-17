@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Weaver.Tales.Interface;
 
 namespace Weaver.Tales;
 
@@ -16,6 +17,11 @@ public class StoryParagraph
     public string Id { get; set; }
 
     /// <summary>
+    /// Customer usage tags.
+    /// </summary>
+    public List<string> Tags { get; } = [];
+
+    /// <summary>
     /// This paragraphs text.
     /// </summary>
     public string Text { get; set; }
@@ -29,15 +35,14 @@ public class StoryParagraph
     /// The list of choices that can be made from this paragraph.
     /// </summary>
 
-    public List<IStoryChoice> Choices { get; } = new List<IStoryChoice>();
-
+    public List<IStoryChoice> Choices { get; } = [];
     /// <summary>
     /// The list of effects to apply when this paragraph is enacted.
     /// </summary>
-    public List<IStoryEffect> Effects { get; } = new List<IStoryEffect>();
+    public List<IStoryEffect> Effects { get; } = [];
 
     /// <summary>
     /// The list of effects to apply when a choice has been made and a next paragraph will be enacted.
     /// </summary>
-    public List<IStoryEffect> PostEffects { get; } = new List<IStoryEffect>();
+    public List<IStoryEffect> PostEffects { get; } = [];
 }

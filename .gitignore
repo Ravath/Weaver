@@ -14,8 +14,16 @@ data_*/
 *.dll
 
 
-
+**/log.txt
 **/Parser/*.lst
 **/Parser/*.html
 **/Math/*.lst
 **/Math/*.html
+Memories/DB_bronze/*
+Memories/Scripts/Scripts/*
+Memories/Scripts/Lib/*
+Memories/Scripts/__pycache__/*
+Memories/Scripts/pyvenv.cfg
+Memories/dump.txt
+Memories/output.ods
+Memories/masterDB/master.db

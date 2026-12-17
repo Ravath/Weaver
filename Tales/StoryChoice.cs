@@ -1,4 +1,5 @@
 using System;
+using Weaver.Tales.Interface;
 
 namespace Weaver.Tales;
 
