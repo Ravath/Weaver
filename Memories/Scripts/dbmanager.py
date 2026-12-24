@@ -1,12 +1,17 @@
+import os
+import shutil
 import sqlite3
 from pathlib import Path
 
+from import_SW import import_data_from_odsfile as import_SW_data
 from import_MK import import_data_from_odsfile as import_MK_data
 from import_Tarot import import_data_from_odsfile as import_TR_data
 
 # Parameters
 masterDB_path = "./MasterDB/"
 db_name = masterDB_path + "master.db"
+mgdbbrowser_db = "C:/Users/Ehlion/repos/Tools/mgdatabrowser/DB/master.db"
+SW_Sim_db = masterDB_path + "SW_Sim.db"
 schema_path = Path(masterDB_path + "schema.sql")
 populate_path = Path(masterDB_path + "populate.sql")
 
@@ -104,7 +109,7 @@ def perform_search(rpgtag: str, language: str, categoryid: int):
         #---------------------------------------------
         # T-001     | Poison Needle | xxxxxxxxxxxxxxxx
         # T-002     | Pit           | xxxxxxxxxxxxxxxx
-        dumpfile.write(f"{row[0] or 'N/A':9} | {row[1] or 'N/A':12} | {row[2]}\n")
+        dumpfile.write(f"{row[0] or 'N/A':9} | {row[1] or 'N/A':12} | {row[2]}/n")
     dumpfile.close()
 
 def perform_search_by_tag(rpgtag: str, language: str, tag: str):
@@ -126,7 +131,7 @@ def perform_search_by_tag(rpgtag: str, language: str, tag: str):
         #--------------------
         # T-001     | Poison 
         # <Description>
-        print(f"{row[0] or 'N/A':9} | {row[1] or 'N/A':12}\n{row[2]}")
+        print(f"{row[0] or 'N/A':9} | {row[1] or 'N/A':12}/n{row[2]}")
 
 
 if __name__ == "__main__":
@@ -142,13 +147,28 @@ if __name__ == "__main__":
         # populate_db() # This is test data
     
     if reinitializeDB:
+        print("SW")
+        # Import Sworld World
+        sw_input_file = Path("./DB_bronze/SworldWorld/aggregate.ods")
+        import_SW_data(sw_input_file, db_name)
+        print("SW")
+        
         # Import Meikyuu Kingdom
         mk_input_file = Path("./DB_bronze/MK2e_CoreBook.ods")
         import_MK_data(mk_input_file, db_name)
+        
+        if os.path.exists(SW_Sim_db):
+            os.remove(SW_Sim_db)
+        shutil.copyfile(db_name, SW_Sim_db)
+        
         # Import Tarot
         tr_input_file = Path("./DB_bronze/Tarot.ods")
         import_TR_data(tr_input_file, db_name)
         
+        if os.path.exists(mgdbbrowser_db):
+            os.remove(mgdbbrowser_db)
+        shutil.copyfile(db_name, mgdbbrowser_db)
+
     
     print("Languages________________________")
     print_language_table()

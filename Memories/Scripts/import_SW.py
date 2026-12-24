@@ -8,9 +8,10 @@ from OdsImporter import OdsImporter, group_categories, format_resource_data
 from ods_aggregate import aggregate_workbook
 from SqlExport import SqlExport
 
+
 # General Parameters
 db_name = Path("./masterDB/master.db")
-input_file = Path("C:/Users/Ehlion/Downloads/SworldWorld/SW_DX.ods")
+input_file = Path("./DB_bronze/SworldWorld/SW_DX.ods")
 
 # Values to insert in the DB for this RPG
 rpg = {
@@ -22,7 +23,7 @@ rpg = {
 
 # Aggregation parameters
 AGGREGATE_INPUT_FILE = input_file
-AGGREGATE_OUTPUT_FILE = Path("C:/Users/Ehlion/Downloads/SworldWorld/aggregate.ods")
+AGGREGATE_OUTPUT_FILE = Path("./DB_bronze/SworldWorld/aggregate.ods")
 LEADING_COLUMNS: dict[str, str] = {
     "Tag":"",
     "Book": rpg["tag"] + "_DX"
@@ -30,7 +31,7 @@ LEADING_COLUMNS: dict[str, str] = {
 
 SHEET_MAPPINGS = {
     "Armes": {"Type": "種別", "SubType": "カテゴリ", "Name:Jap": "名前",
-            "Description:Jap":["概要","備考","詳細参照頁"],
+            "Description:Jap":["概要","備考","効果","形状",],
             "Data": ["ランク",
                 "魔法のアイテム",
                 "武器タイプ",
@@ -42,9 +43,13 @@ SHEET_MAPPINGS = {
                 "追加ダメージ",
                 "最大装填数",
                 "射程",
-                "価格"]},
+                "価格",
+                "詳細参照頁",
+                "知名度",
+                "製作時期"
+                ]},
     "Armures": {"Type": "種別", "SubType": "カテゴリ", "Name:Jap": "名前",
-            "Description:Jap":["概要","備考","詳細参照頁"],
+            "Description:Jap":["概要","備考","効果","形状",],
             "Data": ["魔法のアイテム",
                 "ランク",
                 "用法",
@@ -55,23 +60,38 @@ SHEET_MAPPINGS = {
                 "必筋",
                 "回避修正",
                 "防護点",
-                "価格"]},
-    "Accessoires": {"Type": "種別", "SubType": "区分", "Name:Jap": "名前", "Description:Jap":"備考",
+                "価格",
+                "詳細参照頁",
+                "効果",
+                "知名度",
+                "製作時期"]},
+    "Accessoires": {"Type": "種別", "SubType": "区分", "Name:Jap": "名前",
+            "Description:Jap":["備考","効果","形状",],
             "Data": ["魔法のアイテム",
-                "価格表記"]},
-    "Equipement": {"Type": "種別", "SubType": "区分", "Name:Jap": "名前", "Description:Jap":"備考",
+                "価格表記",
+                "詳細参照頁",
+                "効果",
+                "知名度",
+                "製作時期"]},
+    "Equipement": {"Type": "種別", "SubType": "区分", "Name:Jap": "名前",
+            "Description:Jap":["備考","効果","形状",],
             "Data": ["魔法のアイテム",
                 "用法",
                 "威力",
                 "C値",
                 "追加ダメージ",
-                "価格表記"]},
+                "価格表記",
+                "詳細参照頁",
+                "効果",
+                "知名度",
+                "製作時期"]},
     "Techniques": {"Type": "種別", "SubType": "カテゴリー", "Name:Jap": "名前",
             "Description:Jap":["概要", "効果"],
             "Data": ["系統",
                     "可変",
                     "戦闘準備",
                     "置き換え/自動",
+                    "自動習得",
                     "前提/条件",
                     "使用",
                     "適用",
@@ -176,7 +196,7 @@ text_correspondence = {
 
 # Correspondance from the book name in the ODS file to the identifiers in DB
 books_correspondence = {
-    "Base": {# in ODS
+    "SW25_DX": {# in ODS
         # in DB : col/val
         "tag": rpg["tag"] + "_DX",
         "name": "Sworld World 2.5 DX Corebook",
@@ -188,6 +208,7 @@ def import_data_from_odsfile(filepath: str|Path, dbpath: str|Path):
     importer = OdsImporter(filepath)
     
     print("Import data from ODS File:")
+        
     importer.import_data_from_sheet("Data",
                                     data_correspondence,
                                     text_correspondence)
@@ -198,6 +219,7 @@ def import_data_from_odsfile(filepath: str|Path, dbpath: str|Path):
 
     print("Sanitize Categories and Subcategories:")
     categories = group_categories(importer.resources)
+    text_correspondence["Japanese"]["category_names"] = categories
     # text_correspondence["English"]["category_names"] = categories
 
     # Print for the sake of visual verification
@@ -208,7 +230,6 @@ def import_data_from_odsfile(filepath: str|Path, dbpath: str|Path):
     format_resource_data(importer.resources)
 
     print("Connect to database")
-    exit() # TODO debug
     db = SqlExport(dbconnection)
     
     db.export(rpg,
