@@ -192,10 +192,11 @@ def aggregate_workbook(
                         if headers[source_name] < len(row)
                         and row[headers[source_name]]
                     }
-                    output_row[output_column] = ";\n".join(f'{k}: {v}' for k,v in values.items()) if values else ""
-                    # json.dumps(
-                    #     values, ensure_ascii=False, separators=(",", ":")
-                    
+                    output_row[output_column] = (
+                        json.dumps(values, ensure_ascii=False, separators=(",", ":"))
+                        if values
+                        else ""
+                    )
                 else:
                     source_index = headers[source_names]
                     output_row[output_column] = (

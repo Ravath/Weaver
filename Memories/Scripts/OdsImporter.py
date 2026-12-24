@@ -1,4 +1,5 @@
 
+import json
 from pathlib import Path
 
 from odf.opendocument import load
@@ -65,6 +66,23 @@ class OdsImporter:
                         data[attribute_name] = self.CustomExtractText(cell).strip()
                         break
         return data
+
+    @staticmethod
+    def _parse_description(value: str) -> dict[str, str]:
+        if not value:
+            return {}
+
+        try:
+            fields = json.loads(value)
+        except json.JSONDecodeError:
+            return {"description": value}
+
+        if not isinstance(fields, dict) or not all(
+            isinstance(key, str) and isinstance(text, str)
+            for key, text in fields.items()
+        ):
+            raise ValueError("Description JSON must be an object of string fields.")
+        return fields
     
     def CustomExtractText(self, odfElement):
         """ Extract text content from an Element, with whitespace represented
@@ -139,11 +157,15 @@ class OdsImporter:
                 resource_id = 0
                 language_id = language
                 name = text_data.get("name", "")
-                description = text_data.get("description", "")
-                f.write(description)
+                description = self._parse_description(
+                    text_data.get("description", "")
+                )
+                f.write(json.dumps(description, ensure_ascii=False))
                 f.write("\n")
-            
-                text_resource = DataText(resource_id, language_id, name, description)
+
+                text_resource = DataText(
+                    resource_id, language_id, name, description
+                )
                 
                 # Associate the DataText with the DataResource
                 resource_data.text.append(text_resource)

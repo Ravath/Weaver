@@ -207,6 +207,7 @@ class SqlExport:
         text.resource_id = resource_id
         if type(text.language_id) is str:
             text.language_id = self.insert_language_if_not_exists(text.language_id)
+        description = json.dumps(text.description, ensure_ascii=False)
         
         # Check if entry already exists
         self.cursor.execute(
@@ -219,13 +220,13 @@ class SqlExport:
             # Update existing
             self.cursor.execute(
                 "UPDATE Resource_texts SET name = ?, description = ? WHERE resource_id = ? AND language_id = ?",
-                (text.name, text.text, text.resource_id, text.language_id),
+                (text.name, description, text.resource_id, text.language_id),
             )
         else:
             # Create new entry
             self.cursor.execute(
                 "INSERT INTO Resource_texts (resource_id, language_id, name, description) VALUES (?, ?, ?, ?)",
-                (text.resource_id, text.language_id, text.name, text.text),
+                (text.resource_id, text.language_id, text.name, description),
             )
 
     def export(self, rpg: dict,

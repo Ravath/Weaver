@@ -12,8 +12,14 @@ class DataResource:
         return f"DataResource(resource_id={self.resource_id}, book_id={self.book_id}, tag={self.tag}, category={self.category}, subcategory={self.subcategory}, data={self.data})"
 
 class DataText:
-    def __init__(self, resource_id: int, language_id: int|str, name: str, text: str):
+    def __init__(
+        self,
+        resource_id: int,
+        language_id: int | str,
+        name: str,
+        description: dict[str, str],
+    ):
         self.resource_id = resource_id
         self.language_id = language_id
         self.name = name
-        self.text = text
+        self.description = description

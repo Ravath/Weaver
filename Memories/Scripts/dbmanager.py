@@ -1,3 +1,4 @@
+import json
 import os
 import shutil
 import sqlite3
@@ -131,7 +132,17 @@ def perform_search_by_tag(rpgtag: str, language: str, tag: str):
         #--------------------
         # T-001     | Poison 
         # <Description>
-        print(f"{row[0] or 'N/A':9} | {row[1] or 'N/A':12}/n{row[2]}")
+        description = row[2] or ""
+        try:
+            # Make it readable
+            description = json.dumps(
+                json.loads(description),
+                ensure_ascii=False,
+                indent=2,
+            )
+        except json.JSONDecodeError:
+            pass
+        print(f"{row[0] or 'N/A':9} | {row[1] or 'N/A':12}\n{description}")
 
 
 if __name__ == "__main__":
@@ -145,13 +156,13 @@ if __name__ == "__main__":
     if reinitializeDB:
         generate_db()
         # populate_db() # This is test data
+    else:
+        print("Skip DB generation")
     
     if reinitializeDB:
-        print("SW")
         # Import Sworld World
         sw_input_file = Path("./DB_bronze/SworldWorld/aggregate.ods")
         import_SW_data(sw_input_file, db_name)
-        print("SW")
         
         # Import Meikyuu Kingdom
         mk_input_file = Path("./DB_bronze/MK2e_CoreBook.ods")
@@ -193,6 +204,7 @@ if __name__ == "__main__":
     
     print("Display one________________________")
     perform_search_by_tag("MK2e", "English", "MK2eMo018")
+    perform_search_by_tag("SW25", "Japanese", "SW25S0119")
     print()
     
 

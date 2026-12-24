@@ -58,6 +58,7 @@ CREATE TABLE Resources(
 -- The Resource_texts table stores the text data for each resource in different languages.
 -- Each resource can have multiple text entries, one for each language.
 -- The name and description fields are used to store the resource's name and description in the specified language.
+-- description is a JSON object that contains the resource text fields.
 -- They are a reference from the original book.
 DROP TABLE IF EXISTS Resource_texts;
 CREATE TABLE Resource_texts(
@@ -65,7 +66,7 @@ CREATE TABLE Resource_texts(
     resource_id INTEGER NOT NULL REFERENCES Resources(id) ON DELETE CASCADE,
     language_id INTEGER NOT NULL REFERENCES Languages(id) ON DELETE CASCADE,
     name TEXT NOT NULL,
-    description TEXT,
+    description TEXT, -- JSON
     Unique(resource_id, language_id)
 );
 
