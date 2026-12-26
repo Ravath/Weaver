@@ -20,10 +20,11 @@ data_*/
 **/Math/*.lst
 **/Math/*.html
 Memories/DB_bronze/*
-Memories/Scripts/Scripts/*
+Memories/Scripts/env/*
 Memories/Scripts/Lib/*
 Memories/Scripts/__pycache__/*
 Memories/Scripts/pyvenv.cfg
 Memories/dump.txt
 Memories/output.ods
 Memories/masterDB/master.db
+Memories/masterDB/SW_Sim.db
