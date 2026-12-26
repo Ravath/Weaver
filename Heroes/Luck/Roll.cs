@@ -138,7 +138,7 @@ namespace Weaver.Heroes.Luck {
 		public static int RollMacro(string macro)
 		{
 			Debug.Assert(macro != null);
-			IRoll r = Parse(macro);
+			IRoll? r = Parse(macro);
 			Debug.Assert(r != null);
 			r.Roll();
 			return r.NetResult;
