@@ -107,7 +107,7 @@ public abstract class AbsImport
             string effectName = args[0].Trim().ToUpper();
             try {
                 IStoryEffect? row_effect = GetEffectByCommand(effectName, args[1..]);
-                ret.Add(row_effect); // Store even is null
+                ret.Add(row_effect); // Store even if is null
 
                 // Error only if some text.
                 // Empty string must be dealt with, for the ICommandArborescence to work properly.
