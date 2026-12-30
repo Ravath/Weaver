@@ -22,6 +22,11 @@ public class StoryParagraph
     public List<string> Tags { get; } = [];
 
     /// <summary>
+    /// Custom string values imported from the workbook's JSON Data column.
+    /// </summary>
+    public Dictionary<string, string> Data { get; } = new();
+
+    /// <summary>
     /// This paragraphs text.
     /// </summary>
     public string Text { get; set; }

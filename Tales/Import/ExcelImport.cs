@@ -1,8 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
-using System.Reflection;
 using ClosedXML.Excel;
+using Newtonsoft.Json;
 using Weaver.Tales;
 using Weaver.Tales.Effect;
 
@@ -10,6 +11,11 @@ namespace Weaver.Tales.Import;
 
 public class ExcelImport : AbsImport
 {
+    private static readonly string[] RequiredColumns =
+    {
+        "ID", "Tags", "Data", "Text", "DevNotes", "Choices", "Effects", "PostEffects"
+    };
+
     public ExcelImport(IStoryManager story) : base(story)
     {
     
@@ -25,12 +31,13 @@ public class ExcelImport : AbsImport
         using var workbook = new XLWorkbook();
         var worksheet = workbook.Worksheets.Add("Story");
         worksheet.Cell("A1").Value = "ID";
-        worksheet.Cell("B1").Value = "Tag";
-        worksheet.Cell("C1").Value = "Text";
-        worksheet.Cell("D1").Value = "DevNotes";
-        worksheet.Cell("E1").Value = "Choices";
-        worksheet.Cell("F1").Value = "Effects";
-        worksheet.Cell("G1").Value = "PostEffects";
+        worksheet.Cell("B1").Value = "Tags";
+        worksheet.Cell("C1").Value = "Data";
+        worksheet.Cell("D1").Value = "Text";
+        worksheet.Cell("E1").Value = "DevNotes";
+        worksheet.Cell("F1").Value = "Choices";
+        worksheet.Cell("G1").Value = "Effects";
+        worksheet.Cell("H1").Value = "PostEffects";
         worksheet.FirstRow().Style
             .Font.SetBold()
             .Fill.SetBackgroundColor(XLColor.CornflowerBlue)
@@ -41,18 +48,40 @@ public class ExcelImport : AbsImport
     public Story ReadFromExcel(string fileName)
     {
         using var workbook = new XLWorkbook(fileName);
+        IXLWorksheet worksheet = workbook.Worksheet(1);
+
+        // Find column names from the header
+        var columns = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        foreach (IXLCell cell in worksheet.Row(1).CellsUsed())
+        {
+            string name = cell.GetString().Trim();
+            if (!string.IsNullOrEmpty(name))
+                columns.Add(name, cell.Address.ColumnNumber);
+        }
+
+        foreach (string column in RequiredColumns)
+        {
+            if (!columns.ContainsKey(column))
+                throw new InvalidDataException($"The story workbook is missing the '{column}' column.");
+        }
+
+        // Validate IDs before parsing choices, which use those IDs to distinguish link-first and text-first cells.
+        HashSet<string> paragraphIds = ReadParagraphIds(worksheet, columns["ID"]);
+
+        // Each populated workbook row becomes one paragraph in the imported story.
         Story ret_story = new();
 
-        foreach(var row in workbook.Worksheet(1).Rows().Skip(1))
+        foreach(var row in worksheet.RowsUsed().Skip(1))
         {
             // Get row values
-            string id = GetCellString(row, 1);
-            string tag = GetCellString(row, 2);
-            string text = GetCellString(row, 3);
-            string devNotes = GetCellString(row, 4);
-            string choices = GetCellString(row, 5);
-            string effects = GetCellString(row, 6);
-            string posteffects = GetCellString(row, 7);
+            string id = GetCellString(row, columns["ID"]);
+            string tags = GetCellString(row, columns["Tags"]);
+            string data = GetCellString(row, columns["Data"]);
+            string text = GetCellString(row, columns["Text"]);
+            string devNotes = GetCellString(row, columns["DevNotes"]);
+            string choices = GetCellString(row, columns["Choices"]);
+            string effects = GetCellString(row, columns["Effects"]);
+            string posteffects = GetCellString(row, columns["PostEffects"]);
 
             // Check and clean values
             // -- Id
@@ -61,24 +90,15 @@ public class ExcelImport : AbsImport
                 break;
             }
             // -- Tag
-            tag = tag.Replace("\n","");
-            tag = tag.Replace("\r","");
+            // Nothing
             // -- text
             // Nothing
             // -- devNotes
             // Nothing
             // -- choices
-            choices = choices.Replace("\n","");
-            choices = choices.Replace("\r","");
-            // choices = choices.Replace("\"","");
-            // choices = choices.Replace("”","");
-            // -- effects
-            effects = effects.Replace("\n","");
-            effects = effects.Replace("\r","");
-            // effects = effects.Replace(" ","");
-            // -- posteffects
-            posteffects = posteffects.Replace("\n","");
-            posteffects = posteffects.Replace("\r","");
+            // Choices and effects can be separated by either semicolons or newlines in the source workbook.
+            effects = NormalizeEffects(effects);
+            posteffects = NormalizeEffects(posteffects);
 
             // Init the paragraph
             StoryParagraph row_paragraph = new()
@@ -88,8 +108,11 @@ public class ExcelImport : AbsImport
                 DevNotes = devNotes
             };
 
+            // Data is a JSON object; keep its values as strings for consumers such as campaign metadata.
+            ReadData(data, row.RowNumber(), row_paragraph);
+
             // Choices
-            var paragraphChoices = choices.Split(';');
+            var paragraphChoices = choices.Split(new[] { ';', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
             foreach(string choiceString in paragraphChoices)
             {
                 if(string.IsNullOrWhiteSpace(choiceString))
@@ -117,6 +140,12 @@ public class ExcelImport : AbsImport
                         break; // Dont continue to parse this choice.
                     }
                 }
+                else if (!paragraphIds.Contains(choiceArgs[0].Trim())
+                    && paragraphIds.Contains(choiceArgs[1].Trim()))
+                {
+                    // Campaign workbooks put choice text before the target ID; normalize to the importer format.
+                    Array.Reverse(choiceArgs);
+                }
 
                 // Add the new choice to the paragraph
                 string choiceId = choiceArgs[0].Trim();
@@ -129,7 +158,7 @@ public class ExcelImport : AbsImport
             }
 
             // Tags
-            var convertedTags = tag.Split(';');
+            var convertedTags = tags.Split(new[] { ';', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
             foreach(string s in convertedTags)
             {
                 row_paragraph.Tags.Add(s.Trim().ToUpper());
@@ -156,4 +185,46 @@ public class ExcelImport : AbsImport
 
         return ret_story;
     }
+
+    private static HashSet<string> ReadParagraphIds(IXLWorksheet worksheet, int idColumn)
+    {
+        var paragraphIds = new HashSet<string>(StringComparer.Ordinal);
+        foreach (IXLRow row in worksheet.RowsUsed().Skip(1))
+        {
+            string id = GetCellString(row, idColumn);
+            if (string.IsNullOrEmpty(id))
+                break;
+
+            if (!paragraphIds.Add(id))
+                throw new InvalidDataException($"Paragraph ID '{id}' is used more than once in the story workbook.");
+        }
+
+        return paragraphIds;
+    }
+
+    private static void ReadData(string json, int rowNumber, StoryParagraph paragraph)
+    {
+        Dictionary<string, string> values;
+        try
+        {
+            values = JsonConvert.DeserializeObject<Dictionary<string, string>>(json)
+                ?? throw new InvalidDataException($"Row {rowNumber} has no JSON object in the Data column.");
+        }
+        catch (JsonException exception)
+        {
+            throw new InvalidDataException($"Row {rowNumber} has invalid JSON in the Data column.", exception);
+        }
+
+        // Store the parsed key/value pairs directly on the paragraph so callers need not parse JSON again.
+        foreach (KeyValuePair<string, string> value in values)
+            paragraph.Data.Add(value.Key, value.Value);
+    }
+
+    private static string NormalizeEffects(string effects)
+    {
+        return string.Join(";", effects
+            .Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
+            .Select(effect => effect.Trim()));
+    }
+
 }
