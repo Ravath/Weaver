@@ -7,6 +7,10 @@ public abstract class IStoryEffect
 {
     public abstract void ApplyEffect(IStoryManager story);
 
+    public virtual void Actuate(object target)
+    {
+        ApplyEffect((IStoryManager)target);
+    }
 
     public virtual string GetTrace()
     {
