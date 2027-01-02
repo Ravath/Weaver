@@ -226,5 +226,4 @@ public class ExcelImport : AbsImport
             .Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
             .Select(effect => effect.Trim()));
     }
-
 }
